@@ -3,6 +3,7 @@
 
 #include "Piece.h"
 #include <windows.h>
+#include <gdiplus.h>
 
 //
 // Draw engine implemented with Win32 API GDI.
@@ -38,6 +39,12 @@ protected:
     RECT rect;   // For internal temporary usage
     int width;   // Level width in cells
     int height;  // Level height
+    int pxPerBlock; // Cell size in pixels
+    int clientHeight; // Client area height in pixels
+
+    // GDI+ members for mascot rendering
+    ULONG_PTR gdiplusToken;
+    Gdiplus::Image *mascotImage;
 };
 
 #endif // DRAW_ENGINE_H

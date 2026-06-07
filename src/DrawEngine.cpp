@@ -1,10 +1,31 @@
 #include "DrawEngine.h"
 
+#pragma comment(lib, "gdiplus.lib")
+
 DrawEngine::DrawEngine(HDC hdc, HWND hwnd, int pxPerBlock,
                        int width, int height) :
-hdc(hdc), hwnd(hwnd), width(width), height(height)
+hdc(hdc), hwnd(hwnd), width(width), height(height),
+pxPerBlock(pxPerBlock), mascotImage(NULL)
 {
     GetClientRect(hwnd, &rect);
+    clientHeight = rect.bottom;
+
+    // Initialize GDI+
+    Gdiplus::GdiplusStartupInput gdiplusStartupInput;
+    Gdiplus::GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
+
+    // Load mascot image from file next to the executable
+    WCHAR exePath[MAX_PATH];
+    GetModuleFileNameW(NULL, exePath, MAX_PATH);
+    // Find the directory of the executable
+    WCHAR *lastSlash = wcsrchr(exePath, L'\\');
+    if (lastSlash) *(lastSlash + 1) = L'\0';
+    wcscat(exePath, L"mascot.png");
+    mascotImage = Gdiplus::Image::FromFile(exePath);
+    if (mascotImage && mascotImage->GetLastStatus() != Gdiplus::Ok) {
+        delete mascotImage;
+        mascotImage = NULL;
+    }
 
     SaveDC(hdc);
 
@@ -24,6 +45,13 @@ DrawEngine::~DrawEngine()
 {
     // Restore coordinate system
     RestoreDC(hdc, -1);
+
+    // Clean up GDI+
+    if (mascotImage) {
+        delete mascotImage;
+        mascotImage = NULL;
+    }
+    Gdiplus::GdiplusShutdown(gdiplusToken);
 }
 
 void DrawEngine::drawBlock(int x, int y, COLORREF color)
@@ -35,6 +63,30 @@ void DrawEngine::drawBlock(int x, int y, COLORREF color)
     rect.bottom = y + 1;
 
     FillRect(hdc, &rect, hBrush);
+
+    // Draw mascot on colored blocks (not black background)
+    if (mascotImage && color != RGB(0,0,0)) {
+        // Calculate device (pixel) coordinates
+        int px = x * pxPerBlock;
+        int py = clientHeight - (y + 1) * pxPerBlock;
+
+        // Save GDI state and switch to device coordinates
+        int savedDC = SaveDC(hdc);
+        SetMapMode(hdc, MM_TEXT);
+        SetViewportOrgEx(hdc, 0, 0, NULL);
+
+        // Use GDI+ in device coordinate space
+        Gdiplus::Graphics graphics(hdc);
+        graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+
+        int pad = 1;
+        Gdiplus::Rect destRect(px + pad, py + pad,
+                               pxPerBlock - 2 * pad, pxPerBlock - 2 * pad);
+        graphics.DrawImage(mascotImage, destRect);
+
+        // Restore GDI state (mapping mode etc.)
+        RestoreDC(hdc, savedDC);
+    }
 
     // Draw left and bottom black border
     MoveToEx(hdc, x, y + 1, NULL);
