@@ -77,13 +77,15 @@ void DrawEngine::drawBlock(int x, int y, COLORREF color)
         SetViewportOrgEx(hdc, 0, 0, NULL);
 
         // Use GDI+ in device coordinate space
-        Gdiplus::Graphics graphics(hdc);
-        graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+        {
+            Gdiplus::Graphics graphics(hdc);
+            graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
 
-        int pad = 1;
-        Gdiplus::Rect destRect(px + pad, py + pad,
-                               pxPerBlock - 2 * pad, pxPerBlock - 2 * pad);
-        graphics.DrawImage(mascotImage, destRect);
+            int pad = 1;
+            Gdiplus::Rect destRect(px + pad, py + pad,
+                                   pxPerBlock - 2 * pad, pxPerBlock - 2 * pad);
+            graphics.DrawImage(mascotImage, destRect);
+        }
 
         // Restore GDI state (mapping mode etc.)
         RestoreDC(hdc, savedDC);
