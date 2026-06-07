@@ -17,14 +17,15 @@ pxPerBlock(pxPerBlock), mascotImage(NULL)
     // Load mascot image from file next to the executable
     WCHAR exePath[MAX_PATH];
     GetModuleFileNameW(NULL, exePath, MAX_PATH);
-    // Find the directory of the executable
     WCHAR *lastSlash = wcsrchr(exePath, L'\\');
     if (lastSlash) *(lastSlash + 1) = L'\0';
-    wcscat(exePath, L"mascot.png");
-    mascotImage = Gdiplus::Image::FromFile(exePath);
-    if (mascotImage && mascotImage->GetLastStatus() != Gdiplus::Ok) {
-        delete mascotImage;
-        mascotImage = NULL;
+    if (wcslen(exePath) + wcslen(L"mascot.png") < MAX_PATH) {
+        wcscat(exePath, L"mascot.png");
+        mascotImage = Gdiplus::Image::FromFile(exePath);
+        if (mascotImage && mascotImage->GetLastStatus() != Gdiplus::Ok) {
+            delete mascotImage;
+            mascotImage = NULL;
+        }
     }
 
     SaveDC(hdc);
